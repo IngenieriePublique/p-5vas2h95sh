@@ -52,7 +52,7 @@
      ],
      "notes": [
       {
-       "text": "Livrable :\nUn plan détaillé au niveau parcellaire du foncier disponible par commune de l’agglomération. Outil mobilisable par les élus pour engager les réflexions face\naux contraintes actuelles d’utilisation du foncier. 38 communes.",
+       "text": "Livrable :\nUn plan détaillé au niveau parcellaire du foncier disponible par commune de l’agglomération. Outil mobilisable par les élus pour engager les réflexions face\naux contraintes actuelles d’utilisation du foncier. 38 communes. 38 cartes.",
        "x": 71.88,
        "y": 58.58,
        "w": 16.96,
@@ -116,7 +116,16 @@
       "Données CEREMA",
       "Données locale d'urbanisme"
      ],
-     "notes": [],
+     "notes": [
+      {
+       "text": "Livrable :\nAtlas word des friches avec leurs informations descriptives et de suivi, ainsi que deux cartes (Aggloméraiton et focus Bergerac). Outil mobilisable par les techniciens et les élus pour suivre l'avancement des projets de revitalisation et renaturation.",
+       "x": 72.91,
+       "y": 56.31,
+       "w": 18,
+       "fs": 13,
+       "wt": 300
+      }
+     ],
      "txt": {
       "dx": -0.61,
       "dy": -6.33,
@@ -172,7 +181,7 @@
   {
    "id": "ingenierie",
    "name": "Volet Ingénierie territoriale",
-   "count": "5 documents",
+   "count": "6 documents",
    "kind": "doc",
    "calque": "assets/calques/calque-ingenierie.png",
    "emptyText": "Les documents seront présentés ici.",
@@ -317,6 +326,65 @@
       "dx": -0.1,
       "dy": 1.83
      }
+    },
+    {
+     "type": "doc",
+     "pages": [
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p01.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p02.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p03.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p04.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p05.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p06.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p07.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p08.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p09.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p10.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p11.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p12.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p13.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p14.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p15.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p16.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p17.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p18.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p19.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p20.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p21.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p22.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p23.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p24.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p25.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p26.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p27.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p28.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p29.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p30.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p31.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p32.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p33.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p34.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p35.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p36.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p37.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p38.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p39.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p40.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p41.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p42.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p43.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p44.jpg",
+      "assets/docs/etude-sur-les-friches-flou-mwi63de2/p45.jpg"
+     ],
+     "ratio": 0.7070980615735463,
+     "title": "Etude sur les friches",
+     "sub": "Stage Communauté d'Agglomération Bergeracoise - Juillet 2026",
+     "tags": [
+      "Atlas Word",
+      "Données cadastrales SIG",
+      "Présentation de données territoriales"
+     ],
+     "notes": []
     },
     {
      "type": "doc",
