@@ -384,7 +384,16 @@
       "Données cadastrales SIG",
       "Présentation de données territoriales"
      ],
-     "notes": []
+     "notes": [
+      {
+       "text": "Livrable :\nAtlas word des friches avec leurs informations descriptives et de suivi, ainsi que deux cartes (Aggloméraiton et focus Bergerac). Outil mobilisable par les techniciens et les élus pour suivre l'avancement des projets de revitalisation et renaturation.",
+       "x": 70.15,
+       "y": 70.49,
+       "w": 18,
+       "fs": 13,
+       "wt": 300
+      }
+     ]
     },
     {
      "type": "doc",
