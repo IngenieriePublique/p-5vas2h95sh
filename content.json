@@ -181,7 +181,7 @@
   {
    "id": "ingenierie",
    "name": "Volet Ingénierie territoriale",
-   "count": "6 documents",
+   "count": "7 documents",
    "kind": "doc",
    "calque": "assets/calques/calque-ingenierie.png",
    "emptyText": "Les documents seront présentés ici.",
@@ -258,6 +258,32 @@
       "Analyse financière",
       "Fiscalité locale",
       "Marges de manoeuvres",
+      "Travail de groupe"
+     ],
+     "notes": []
+    },
+    {
+     "type": "doc",
+     "pages": [
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p01.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p02.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p03.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p04.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p05.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p06.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p07.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p08.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p09.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p10.jpg",
+      "assets/docs/ville-durable-percy-mino-marsal--mwwrvspb/p11.jpg"
+     ],
+     "ratio": 0.6923076923076923,
+     "title": "Imagination d'une ville durable idéale",
+     "sub": "M2 Ingénierie du Développement Territorial - Novembre 2026",
+     "tags": [
+      "Analyse AFOM",
+      "Articulation transport-logement",
+      "Modélisation 3D",
       "Travail de groupe"
      ],
      "notes": []
