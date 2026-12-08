@@ -59,6 +59,10 @@ function notesHTML(list, base) {
     `<div class="nt" ${bind(`${base}.${i}.text`)}>${esc(n.text)}</div></div>`).join('');
 }
 
+/* sur téléphone, la colonne est plus étroite : un retour à la ligne posé au milieu d'une phrase
+   (pour la mise en page ordinateur) devient un espace ; ceux après « : », un point ou une ligne vide restent */
+const phoneText = t => String(t ?? '').replace(/([^\n.:;!?])[ \t]*\n[ \t]*(?=[a-zà-ÿ0-9(«"'])/g, '$1 ');
+
 function start(C) {
   const VOLETS = C.volets;
 
@@ -251,7 +255,9 @@ function start(C) {
       obj = '<div class="blank addcard ed-ui"><span class="plus">+</span><span>Ajouter un élément</span><small>Déposez une image (JPG, PNG) ou un PDF ici, ou cliquez</small></div>';
     } else {
       txt = `<h2 ${bind(p + '.title')}>${esc(it.title)}</h2><p class="sub" ${bind(p + '.sub')}>${esc(it.sub)}</p>` +
-        ((it.tags || []).length ? `<ul>${it.tags.map((g, n) => `<li ${bind(`${p}.tags.${n}`)}>${esc(g)}</li>`).join('')}</ul>` : '');
+        ((it.tags || []).length ? `<ul>${it.tags.map((g, n) => `<li ${bind(`${p}.tags.${n}`)}>${esc(g)}</li>`).join('')}</ul>` : '') +
+        // sur téléphone, les boîtes libres passent sous le texte (copie affichée seulement en petit écran)
+        (EDIT ? '' : (it.notes || []).filter(n => n && n.text).map(n => `<p class="mnote">${esc(phoneText(n.text))}</p>`).join(''));
       obj = s.kind === 'map'
         ? `<figure class="mapfig"><img src="${esc(U(it.src))}" alt="${esc(it.title)}" draggable="false" decoding="async"></figure>`
         : '<div class="bookhost"></div>';
@@ -320,7 +326,7 @@ function start(C) {
         on = 1; wake();
       });
       fig.addEventListener('pointerleave', () => { on = 0; wake(); });
-      fig.addEventListener('click', e => { if (VS && !inEdit(e)) openZoom(fig, list[j].it, e); });
+      fig.addEventListener('click', e => { if (VS && !inEdit(e) && performance.now() - swipedAt > 350) openZoom(fig, list[j].it, e); });
     });
     document.dispatchEvent(new CustomEvent('pf:volet', { detail: { k } }));
   }
@@ -341,7 +347,8 @@ function start(C) {
     // zoom molette : jusqu'à la pleine définition de l'image HD
     const ZMAX = Math.min(3.5, Math.max(1.6, it.hdh ? it.hdh / ih * 1.15 : 2));
     img.style.width = iw + 'px'; img.style.height = ih + 'px';
-    let mxz = e.clientX, myz = e.clientY, rx = 0, ry = 0, zs = 1, zt = 1;
+    const touchOpen = e.pointerType && e.pointerType !== 'mouse';
+    let mxz = touchOpen ? W / 2 : e.clientX, myz = touchOpen ? H / 2 : e.clientY, rx = 0, ry = 0, zs = 1, zt = 1;
     // centre visé : la souris désigne la partie de la carte à montrer ; le point sous
     // le curseur reste le même quel que soit le zoom (le zoom se fait vers le curseur)
     const aim = () => {
@@ -358,7 +365,33 @@ function start(C) {
     img.style.transform = `translate3d(${tx - iw / 2}px, ${ty - ih / 2}px, 0) scale(1)`;
     Z = { el, img, fig, fr, iw, live: false, raf: 0 };
     const kickZ = () => { if (Z && Z.live && !Z.raf) Z.raf = requestAnimationFrame(loop); };
-    const move = ev => { mxz = ev.clientX; myz = ev.clientY; kickZ(); };
+    // doigt : la carte suit le doigt (glisser), deux doigts pour zoomer, une touche pour refermer
+    const pts = new Map(); let pinch = null, dragged = false;
+    const pdown = ev => {
+      if (ev.pointerType === 'mouse') return;
+      pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (pts.size === 1) dragged = false;
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: zt }; dragged = true; }
+    };
+    const pup = ev => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = null; };
+    const move = ev => {
+      if (ev.pointerType === 'mouse') { mxz = ev.clientX; myz = ev.clientY; kickZ(); return; }
+      const p = pts.get(ev.pointerId); if (!p) return;
+      const dx = ev.clientX - p[0], dy = ev.clientY - p[1];
+      pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (pinch && pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        zt = Math.min(ZMAX, Math.max(1, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d));
+      } else if (pts.size === 1) {
+        if (Math.abs(dx) + Math.abs(dy) > 1) dragged = true;
+        // le point visé recule quand le doigt avance : la carte glisse sous le doigt
+        const sx = Math.max(W * .09, iw * zs - W + 2 * m), sy = Math.max(H * .09, ih * zs - H + 2 * m);
+        mxz = Math.max(0, Math.min(W, mxz - dx * W / sx)); myz = Math.max(0, Math.min(H, myz - dy * H / sy));
+      }
+      kickZ();
+    };
+    el.addEventListener('pointerdown', pdown);
+    addEventListener('pointerup', pup); addEventListener('pointercancel', pup);
     addEventListener('pointermove', move);
     el.addEventListener('wheel', ev => {
       ev.preventDefault();
@@ -387,8 +420,8 @@ function start(C) {
       img.style.transition = 'none';
       Z.live = true; loop();
     }, 770);
-    el.addEventListener('click', closeZoom);
-    Z.off = () => removeEventListener('pointermove', move);
+    el.addEventListener('click', () => { if (!dragged) closeZoom(); dragged = false; });
+    Z.off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', pup); removeEventListener('pointercancel', pup); };
   }
   function closeZoom() {
     if (!Z) return;
@@ -418,25 +451,32 @@ function start(C) {
     const gx = Math.min(104, Math.max(20, W * .052));
     const textL = gx + 20 + Math.min(28, Math.max(18, W * .015)) + W * .012, gap = W * .038;
     const TMIN = Math.min(240, W * .17), TMAX = W * .21;
+    // téléphone : barre en haut, flèches en bas ; entre les deux, l'objet puis le texte, centrés ensemble.
+    // L'objet rapetisse (jusqu'à un minimum) pour laisser au texte la place d'être lu sans défiler.
+    const BAR = 60, FOOT = 64, GAP = 22, PAD = 14;
     VS.slides.forEach((s, j) => {
       const S = VS.list[j], it = S.it;
+      const th = small ? $('.txtin', s).offsetHeight : 0;
+      const room = H - BAR - FOOT - 2 * PAD - GAP - th;
       let ow, oh;
       if (S.kind !== 'doc') {
         const r = S.kind === 'map' ? it.ratio || 1.414 : 1.414;
         // la carte cède de la largeur si le texte n'a plus sa place
-        const mw = small ? W * .9 : Math.min(W * .44, W - 2 * (textL + TMIN + gap)), mh = H * (small ? .42 : .56);
+        const mw = small ? W * .9 : Math.min(W * .44, W - 2 * (textL + TMIN + gap)), mh = small ? Math.max(H * .24, Math.min(H * .42, room)) : H * .56;
         ow = mw; oh = ow / r; if (oh > mh) { oh = mh; ow = oh * r; }
         ow = Math.round(ow); oh = Math.round(oh);
         const fig = $('.mapfig, .blank', s); fig.style.width = ow + 'px'; fig.style.height = oh + 'px';
       } else {
         const ratio = it.ratio || DOC_RATIO;
-        oh = Math.round(H * (small ? .52 : .8)); ow = Math.round(oh * ratio);
-        if (ow * 2 > W * .94) { ow = Math.floor(W * .47); oh = Math.round(ow / ratio); }
+        oh = Math.round(small ? Math.max(H * .27, Math.min(H * .46, room)) : H * .8); ow = Math.round(oh * ratio);
+        if (ow * 2 > W * (small ? .96 : .94)) { ow = Math.floor(W * (small ? .48 : .47)); oh = Math.round(ow / ratio); }
         const host = $('.bookhost', s); host.style.width = ow * 2 + 'px'; host.style.height = oh + 'px';
       }
       s.style.setProperty('--ow', ow + 'px'); s.style.setProperty('--oh', oh + 'px');
       const obj = $('.obj', s), objW = S.kind === 'doc' ? ow * 2 : ow;
-      obj.style.left = Math.round(W / 2 - objW / 2) + 'px'; obj.style.top = Math.round(H * (small ? .4 : .5) - oh / 2) + 'px';
+      const top = small ? Math.round(BAR + PAD + Math.max(0, (H - BAR - FOOT - 2 * PAD - oh - GAP - th) / 2)) : Math.round(H * .5 - oh / 2);
+      obj.style.left = Math.round(W / 2 - objW / 2) + 'px'; obj.style.top = top + 'px';
+      s.style.setProperty('--ob', top + oh + 'px');
       obj.style.translate = '0 0';
       const tw = it && it.txt && it.txt.w ? it.txt.w * W / 100 : Math.max(160, Math.min(TMAX, W / 2 - ow / 2 - gap - textL));
       s.style.setProperty('--tw', tw + 'px');
@@ -444,6 +484,8 @@ function start(C) {
     render(true);
   }
   addEventListener('resize', layout);
+  // la hauteur des textes dépend de la police : on recale quand Inter est chargée
+  if (document.fonts) document.fonts.ready.then(layout);
 
   function setIndex(i) {
     VS.index = i;
@@ -512,6 +554,41 @@ function start(C) {
     }, 160);
     kick();
   }, { passive: false });
+
+  /* doigt : on fait glisser la piste d'une réalisation à l'autre (les pages d'un cahier
+     gardent leur propre geste : on tourne la page en la tirant) */
+  let sw = null, swipedAt = 0;
+  volet.addEventListener('pointerdown', e => {
+    if (!VS || mode !== 'volet' || e.pointerType === 'mouse' || sw || Z) return;
+    if (e.target.closest('.fb-hit, .vbar, .nav, .restart, .ed-ui')) return;
+    sw = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: VS.target, lx: e.clientX, lt: performance.now(), vx: 0, on: false };
+  });
+  volet.addEventListener('pointermove', e => {
+    if (!sw || e.pointerId !== sw.id || !VS) return;
+    const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+    if (!sw.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }   // le texte défile
+      if (Math.abs(dx) < 10) return;
+      sw.on = true; sw.x0 = e.clientX;
+      try { volet.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    const now = performance.now();
+    sw.vx = sw.vx * .5 + ((e.clientX - sw.lx) / Math.max(1, now - sw.lt)) * .5; sw.lx = e.clientX; sw.lt = now;
+    // résistance au-delà de la première et de la dernière
+    let t = sw.p0 - (e.clientX - sw.x0) / innerWidth;
+    if (t < 0) t *= .3; else if (t > VS.n - 1) t = VS.n - 1 + (t - VS.n + 1) * .3;
+    VS.target = t; kick();
+  });
+  const swEnd = e => {
+    if (!sw || e.pointerId !== sw.id) return;
+    const d = sw; sw = null;
+    if (!d.on || !VS) return;
+    swipedAt = performance.now();
+    const t = VS.target, base = Math.round(d.p0);
+    go(Math.abs(d.vx) > .35 ? base + (d.vx < 0 ? 1 : -1) : Math.round(t));
+  };
+  volet.addEventListener('pointerup', swEnd);
+  volet.addEventListener('pointercancel', swEnd);
 
   /* clavier : flèches = pages du cahier puis réalisation suivante ; Échap = retour */
   addEventListener('keydown', e => {
