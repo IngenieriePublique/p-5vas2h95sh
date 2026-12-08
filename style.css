@@ -238,3 +238,7 @@ body.in-volet .leaders { opacity: 0; transition: opacity 200ms ease; }
   .txt ul { margin-top: .5em; line-height: 1.4; }
   .mnote { font-size: 13px; line-height: 1.4; margin-top: .8em; }
 }
+/* téléphone : ombre plus légère sous la pile de calques (une ombre très floue sur un calque 3D plein écran ralentit l'accueil) */
+@media (max-width: 760px) {
+  .layer[data-k="2"] { box-shadow: 0 0 0 1px rgba(0,0,0,.04), 14px 28px 48px rgba(40,44,46,.14); }
+}

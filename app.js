@@ -285,12 +285,9 @@ function start(C) {
       <button class="restart" type="button" aria-label="Revenir au début">${ICON.restart}</button>`;
 
     const slides = [...volet.querySelectorAll('.slide')];
-    const books = slides.map((sl, j) => {
-      const host = $('.bookhost', sl), it = list[j].it;
-      if (!host || !it) return null;
-      const pages = (it.pages || []).map(U);
-      return Flipbook(host, { pages, ratio: it.ratio || DOC_RATIO, keys: false, onChange: ({ index }) => sl.classList.toggle('open', index > 0) });
-    });
+    // les cahiers sont construits à la demande (celui qu'on regarde et ses voisins) :
+    // tout construire d'un coup figeait les téléphones à l'ouverture du volet
+    const books = slides.map(() => null);
     at = Math.max(0, Math.min(n - 1, at));
     VS = { k, v, n, list, slides, books, pos: at, target: at, index: at, raf: 0, wheelDir: 0, snapT: 0,
       track: $('.track', volet), txts: slides.map(s => $('.txt', s)), objs: slides.map(s => $('.obj', s)) };
@@ -302,6 +299,7 @@ function start(C) {
     $('.next', volet).onclick = () => go(VS.index + 1);
     $('.restart', volet).onclick = () => go(0);
     layout();
+    ensureBooks(at, true);
     render(true);
     setIndex(at);
 
@@ -435,6 +433,31 @@ function start(C) {
     setTimeout(() => { fig.style.visibility = ''; el.remove(); }, 640);
   }
 
+  const PHONE = () => innerWidth < 760;
+  function makeBook(j) {
+    const S = VS, sl = S.slides[j], it = S.list[j] && S.list[j].it, host = sl && $('.bookhost', sl);
+    if (!host || !it || S.books[j]) return;
+    const pages = (it.pages || []).map(U);
+    S.books[j] = Flipbook(host, { pages, ratio: it.ratio || DOC_RATIO, keys: false, strips: PHONE() ? 7 : 12,
+      onChange: ({ index }) => sl.classList.toggle('open', index > 0) });
+  }
+  // now : le cahier affiché et ses voisins tout de suite ; sinon, les voisins quand le carrousel est calme
+  let bookT = 0;
+  function ensureBooks(i, now) {
+    if (!VS) return;
+    if (now) { [i, i + 1, i - 1].forEach(j => j >= 0 && j < VS.n && makeBook(j)); return; }
+    // la destination ne peut pas attendre ; ceux qu'on ne fait que traverser (retour au début) ne sont pas construits
+    const dest = Math.round(VS.target);
+    if (Math.abs(i - dest) <= 1) makeBook(dest);
+    clearTimeout(bookT);
+    bookT = setTimeout(function later() {
+      if (!VS) return;
+      if (VS.raf) { bookT = setTimeout(later, 150); return; }   // on attend la fin du glissement
+      const c = VS.index;
+      [c, c + 1, c - 1].forEach(j => j >= 0 && j < VS.n && makeBook(j));
+    }, 150);
+  }
+
   function destroyVolet() {
     if (!VS) return;
     cancelAnimationFrame(VS.raf);
@@ -494,6 +517,7 @@ function start(C) {
     volet.classList.toggle('at-start', i === 0);
     volet.classList.toggle('at-end', i === VS.n - 1);
     VS.slides.forEach((s, j) => s.classList.toggle('cur', j === i));
+    if (VS.books) ensureBooks(i);
   }
 
   function go(i) {
@@ -525,7 +549,7 @@ function start(C) {
   }
 
   function render(rest, vel = 0) {
-    const S = VS, W = innerWidth;
+    const S = VS, W = innerWidth, phone = W < 760;
     S.track.style.transform = `translate3d(${(-S.pos * W).toFixed(2)}px,0,0)`;
     const sw = Math.max(-14, Math.min(14, vel * -260)), sc = 1 - Math.min(.06, Math.abs(vel) * 1.1);
     S.slides.forEach((s, i) => {
@@ -533,7 +557,8 @@ function start(C) {
       // le texte glisse moins vite que l'objet : léger effet de profondeur
       txt.style.setProperty('--px', (rest ? 0 : off * W * -.22).toFixed(1) + 'px');
       txt.style.setProperty('--vis', Math.max(0, 1 - Math.abs(off) * 1.6).toFixed(3));
-      obj.style.transform = rest || Math.abs(off) > 1.2 ? '' : `perspective(1600px) rotateY(${sw.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      // sur téléphone, pas d'inclinaison des objets en glissant : un cahier en 3D à redessiner à chaque image, trop lourd
+      obj.style.transform = rest || phone || Math.abs(off) > 1.2 ? '' : `perspective(1600px) rotateY(${sw.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
     });
   }
 

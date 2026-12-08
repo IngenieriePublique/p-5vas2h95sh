@@ -7,7 +7,7 @@
 function Flipbook(root, opts) {
   const pages = opts.pages, n = pages.length, ratio = opts.ratio || 540 / 780;
   const L = Math.ceil(n / 2);   // nombre de feuilles
-  const N = 12;                 // bandes par feuille
+  const N = opts.strips || 12;  // bandes par feuille (moins sur téléphone)
   const DUR = 900;              // durée d'une page tournée au clic (ms)
 
   root.classList.add('fb');
@@ -43,19 +43,19 @@ function Flipbook(root, opts) {
     for (let k = N - 1; k >= 0; k--) {
       // on construit de l'extérieur vers la reliure : chaque bande contient la suivante
       html = `<div class="fb-strip${k === 0 ? ' first' : ''}${k === N - 1 ? ' last' : ''}">` +
-        `<i class="fb-f" style='${bg(front, GUT_F, k)}'><b></b></i>` +
-        `<i class="fb-b" style='${bg(back, GUT_B, N - 1 - k, k === N - 1 ? 0 : 2)}'><b></b></i>` +
+        `<i class="fb-f" style='${bg(null, GUT_F, k)}'><b></b></i>` +
+        `<i class="fb-b" style='${bg(null, GUT_B, N - 1 - k, k === N - 1 ? 0 : 2)}'><b></b></i>` +
         html + '</div>';
     }
     // au repos : une seule face pleine page, nette (les bandes ne servent qu'au mouvement)
-    html += `<i class="fb-flat f" style='background-image:${GUT_F}${front ? `, url("${front}")` : ''}'></i>` +
-      `<i class="fb-flat b" style='background-image:${GUT_B}${back ? `, url("${back}")` : ''}'></i>`;
+    html += `<i class="fb-flat f" style='background-image:${GUT_F}'></i>` +
+      `<i class="fb-flat b" style='background-image:${GUT_B}'></i>`;
     leaf.innerHTML = html;
     book.appendChild(leaf);
     const cast = document.createElement('i'); cast.className = 'fb-cast'; book.appendChild(cast);
     const strips = [...leaf.querySelectorAll('.fb-strip')];
     leaves.push({
-      el: leaf, strips, cast,
+      el: leaf, strips, cast, front, back, shown: false,
       fShade: strips.map(s => s.querySelector(':scope > .fb-f > b')),
       bShade: strips.map(s => s.querySelector(':scope > .fb-b > b')),
       fFace: strips.map(s => s.querySelector(':scope > .fb-f')),
@@ -64,8 +64,24 @@ function Flipbook(root, opts) {
       p: 0, from: 0, to: 0, t0: 0, dur: DUR, v: 0, dir: 1, active: false, last: 0,
     });
   }
-  // précharge les pages pour que les tournes rapides ne laissent pas de blanc
-  pages.forEach(u => { const im = new Image(); im.src = u; });
+  /* Images posées seulement sur les feuilles proches de la page ouverte : un cahier de
+     45 pages ne charge (et ne décode) plus tout d'un coup. Les suivantes sont préchargées
+     un peu en avance, pour que les tournes rapides ne laissent pas de blanc. */
+  const NEAR = 3, warm = new Set();
+  const withImg = (gut, u) => `${gut}${u ? `, url("${u}")` : ''}`;
+  function showLeaf(lf) {
+    if (lf.shown) return; lf.shown = true;
+    lf.fFace.forEach(el => { el.style.backgroundImage = withImg(GUT_F, lf.front); });
+    lf.bFace.forEach(el => { el.style.backgroundImage = withImg(GUT_B, lf.back); });
+    const [ff, fb] = lf.el.querySelectorAll(':scope > .fb-flat');
+    ff.style.backgroundImage = withImg(GUT_F, lf.front); fb.style.backgroundImage = withImg(GUT_B, lf.back);
+  }
+  function loadNear() {
+    for (let i = Math.max(0, cur - NEAR); i < Math.min(L, cur + NEAR); i++) showLeaf(leaves[i]);
+    for (let p = Math.max(0, 2 * (cur - NEAR - 1)); p < Math.min(n, 2 * (cur + NEAR + 1)); p++) {
+      if (!warm.has(p) && pages[p]) { warm.add(p); const im = new Image(); im.decoding = 'async'; im.src = pages[p]; }
+    }
+  }
 
   let cur = 0, w = 0, h = 0, raf = 0, drag = null;
   // répartition de la courbure : nulle à la reliure, maximale vers le bord libre
@@ -187,13 +203,13 @@ function Flipbook(root, opts) {
     if (!any && lastPtr && !drag) hoverEar(lastPtr);
   }
   function animate(i, to, dur = DUR) {
-    const lf = leaves[i];
+    const lf = leaves[i]; showLeaf(lf);
     lf.from = lf.p; lf.to = to; lf.t0 = performance.now(); lf.last = lf.t0;
     lf.dur = Math.max(140, dur * Math.abs(to - lf.p));
     lf.active = true;
     if (!raf) raf = requestAnimationFrame(tick);
   }
-  const report = () => opts.onChange && opts.onChange({ index: cur, leaves: L, n });
+  const report = () => { loadNear(); if (opts.onChange) opts.onChange({ index: cur, leaves: L, n }); };
   function next(dur) { if (cur >= L) return; dropCurl(); animate(cur, 1, dur); cur++; report(); }
   function prev(dur) { if (cur <= 0) return; dropCurl(); cur--; animate(cur, 0, dur); report(); }
 
@@ -202,6 +218,7 @@ function Flipbook(root, opts) {
     if (drag) return; // un seul pointeur
     const r = book.getBoundingClientRect(), side = e.clientX - r.left > r.width / 2 ? 'r' : 'l';
     if ((side === 'r' && cur >= L) || (side === 'l' && cur <= 0)) return;
+    showLeaf(leaves[side === 'r' ? cur : cur - 1]);
     drag = { id: e.pointerId, x0: e.clientX, t0: performance.now(), side, moved: false, i: side === 'r' ? cur : cur - 1, lx: e.clientX, lt: performance.now(), vx: 0 };
     try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -263,6 +280,7 @@ function Flipbook(root, opts) {
   const bands = SPLIT.map((_, k) => ({ f: fF[k], b: fB[k], fi: fF[k].firstChild, bi: fB[k].firstChild,
     fs: fF[k].firstChild.firstChild, bs: fB[k].firstChild.firstChild, o: [0, 0], place: '' }));
   let peek = null, craf = 0, lastPtr = null;
+  const canHover = matchMedia('(hover: hover)');
 
   // découpe d'un polygone par un demi-plan (Sutherland-Hodgman)
   const cut = (poly, f) => {
@@ -373,7 +391,7 @@ function Flipbook(root, opts) {
   }
   function hoverEar(e) {
     lastPtr = { clientX: e.clientX, clientY: e.clientY };
-    if (drag || !matchMedia('(hover: hover)').matches) return;
+    if (drag || !canHover.matches) return;
     if (leaves.some(l => l.active)) return;   // pendant une tourne : on attend qu'elle se pose
     const r = book.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
     // couvertures (fermé au début ou à la fin) : toute la page déclenche le coin ; sinon le bord seulement
