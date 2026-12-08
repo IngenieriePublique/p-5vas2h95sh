@@ -54,7 +54,8 @@ body.ed-placing, body.ed-placing * { cursor: crosshair !important; }
 
 .ed-mediatools { position: absolute; left: 0; top: calc(100% + 14px); pointer-events: auto; opacity: .0; transition: opacity 200ms ease; }
 .slide.doc .ed-mediatools { top: -36px; left: 50%; translate: -50% 0; }
-.slide:hover .ed-mediatools { opacity: 1; }
+/* toujours visible sur la réalisation affichée (ne dépend plus du survol) */
+.slide.cur .ed-mediatools { opacity: 1; }
 .objin.ed-over::after, .blank.ed-over { content: ""; position: absolute; inset: -10px; border: 2px dashed var(--ed); border-radius: 6px; background: rgba(79,158,153,.06); pointer-events: none; }
 .objin { position: relative; }
 .obj .blank { pointer-events: auto; }
