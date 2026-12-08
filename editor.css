@@ -95,3 +95,18 @@ body.ed-placing, body.ed-placing * { cursor: crosshair !important; }
 .ed-panel li button { padding: 2px 6px; border-radius: 4px; color: var(--ink-2); }
 .ed-panel li button:hover { background: #eee; color: var(--ed-ink); }
 .ed-hint { margin-top: 18px; color: var(--ink-2); font-size: 12px; }
+
+/* ---------- outils toujours atteignables ----------
+   La barre du haut du volet est invisible mais couvre toute la largeur : seuls ses
+   boutons captent la souris, pour que « Remplacer le PDF » (posé juste dessous) reste survolable. */
+.vbar { pointer-events: none; }
+.vbar > * { pointer-events: auto; }
+/* quand on travaille sur un texte, les zones cliquables (élargies, invisibles) des flèches
+   ne passent plus par-dessus ses poignées ; les flèches redeviennent actives dès qu'on le quitte */
+.volet:has(.txt:hover, .note:hover, .ed-mediatools:hover) :is(.nav, .restart) { pointer-events: none; }
+/* pont invisible autour de chaque groupe d'outils : passer du texte à ses boutons
+   (ou de la carte au bouton « Remplacer ») ne fait plus disparaître les boutons en route */
+.ed-tools::before { content: ""; position: absolute; inset: -12px; z-index: -1; }
+.ed-txttools::before { bottom: -18px; }
+.ed-tools { position: absolute; }
+.ed-rowtools { position: relative; }
